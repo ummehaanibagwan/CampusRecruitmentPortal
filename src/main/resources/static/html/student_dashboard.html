@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard</title>
+    <style>
+        body {
+          font-family: "Segoe UI", Arial, sans-serif;
+          background: #f5f9ff;
+          margin: 0;
+          padding: 0;
+        }
+        header {
+          background: linear-gradient(135deg, #007bff, #0056b3);
+          color: white;
+          padding: 15px 20px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+        }
+        header h1 {
+          margin: 0;
+          font-size: 22px;
+        }
+        header button {
+          background: #fff;
+          color: #0056b3;
+          border: none;
+          padding: 8px 16px;
+          border-radius: 6px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        header button:hover {
+          background: #f1f1f1;
+        }
+        .container {
+          padding: 20px;
+        }
+        .card {
+          background: #fff;
+          border-radius: 12px;
+          box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+          padding: 20px;
+          margin-bottom: 20px;
+          animation: fadeIn 0.5s ease;
+        }
+        h2 {
+          margin-top: 0;
+          color: #1e3c72;
+          font-size: 20px;
+          border-bottom: 2px solid #f0f0f0;
+          padding-bottom: 8px;
+          margin-bottom: 15px;
+        }
+        .drive, .application {
+          padding: 15px;
+          border: 1px solid #e5e5e5;
+          border-radius: 8px;
+          margin-bottom: 15px;
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          transition: box-shadow 0.3s ease;
+        }
+        .drive:hover {
+          box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .drive-info {
+          flex-grow: 1;
+        }
+        .drive-info h3 {
+          margin: 0 0 5px 0;
+          color: #1e3c72;
+          font-size: 18px;
+        }
+        .drive-details {
+          color: #666;
+          font-size: 14px;
+          margin-top: 5px;
+        }
+        .drive-details span {
+          margin-right: 15px;
+        }
+        .drive button {
+          background: linear-gradient(135deg, #007bff, #0056b3);
+          color: white;
+          border: none;
+          padding: 8px 16px;
+          border-radius: 6px;
+          cursor: pointer;
+          font-size: 14px;
+          font-weight: 600;
+          min-width: 80px;
+        }
+        .drive button:hover {
+          background: linear-gradient(135deg, #0056b3, #004494);
+        }
+        .drive button:disabled {
+          background: #ccc;
+          cursor: not-allowed;
+        }
+        .status {
+          font-weight: 600;
+          padding: 6px 12px;
+          border-radius: 5px;
+          font-size: 12px;
+          text-transform: uppercase;
+        }
+        .status.APPLIED { background: #e0f7fa; color: #00796b; }
+        .status.ACCEPTED { background: #e8f5e9; color: #388e3c; }
+        .status.REJECTED { background: #ffebee; color: #d32f2f; }
+        .status.PENDING { background: #fff3e0; color: #f57c00; }
+        .application-info {
+          flex-grow: 1;
+        }
+        .application-info h4 {
+          margin: 0 0 5px 0;
+          color: #1e3c72;
+          font-size: 16px;
+        }
+        .application-details {
+          color: #666;
+          font-size: 13px;
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(10px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+        .loading {
+          text-align: center;
+          padding: 20px;
+          color: #666;
+        }
+        .error {
+          color: #d32f2f;
+          background: #ffebee;
+          padding: 10px;
+          border-radius: 6px;
+          margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Student Dashboard</h1>
+    <button onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+    <!-- Profile Section -->
+    <div class="card">
+        <h2>My Profile</h2>
+        <p><strong>Name:</strong> <span id="studentName"></span></p>
+        <p><strong>Email:</strong> <span id="studentEmail"></span></p>
+        <p><strong>CGPA:</strong> <span id="studentCgpa"></span></p>
+        <p><strong>Department:</strong> <span id="studentDept"></span></p>
+    </div>
+
+    <!-- Active Drives -->
+    <div class="card">
+        <h2>Active Drives</h2>
+        <div id="drivesList">
+            <div class="loading">Loading drives...</div>
+        </div>
+    </div>
+
+    <!-- My Applications -->
+    <div class="card">
+        <h2>My Applications</h2>
+        <div id="applicationsList">
+            <div class="loading">Loading applications...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const student = JSON.parse(localStorage.getItem('student'));
+    if (!student) {
+      window.location.href = "student_login.html";
+    }
+
+    let userApplications = [];
+
+    // Fill Profile
+    document.getElementById('studentName').innerText = student.name || 'N/A';
+    document.getElementById('studentEmail').innerText = student.email || 'N/A';
+    document.getElementById('studentCgpa').innerText = student.cgpa || 'N/A';
+    document.getElementById('studentDept').innerText = student.department || 'N/A';
+
+    // Load Active Drives
+    async function loadDrives() {
+      const drivesList = document.getElementById("drivesList");
+
+      try {
+        console.log("Fetching drives from: http://localhost:8080/api/drives");
+        const res = await fetch("http://localhost:8080/api/drives");
+
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+
+        const drives = await res.json();
+        console.log("Drives data:", drives);
+
+        drivesList.innerHTML = "";
+
+        if (!drives || drives.length === 0) {
+          drivesList.innerHTML = "<p>No drives available at the moment.</p>";
+          return;
+        }
+
+        // Filter for active drives only
+        const activeDrives = drives.filter(drive => drive.isActive === true);
+
+        if (activeDrives.length === 0) {
+          drivesList.innerHTML = "<p>No active drives available at the moment.</p>";
+          return;
+        }
+
+        activeDrives.forEach(drive => {
+          const hasApplied = userApplications.some(app => app.driveId === drive.id);
+
+          const div = document.createElement("div");
+          div.className = "drive";
+          div.innerHTML = `
+            <div class="drive-info">
+              <h3>${drive.title || 'Drive Title'}</h3>
+              <div class="drive-details">
+                <span><strong>Role:</strong> ${drive.jobRole || 'N/A'}</span>
+                <span><strong>Package:</strong> ${drive.packageAmount || 'N/A'} LPA</span>
+                <span><strong>Location:</strong> ${drive.location || 'N/A'}</span>
+              </div>
+              <div class="drive-details" style="margin-top: 5px;">
+                <span><strong>Deadline:</strong> ${drive.applicationDeadline ? new Date(drive.applicationDeadline).toLocaleDateString() : 'N/A'}</span>
+                <span><strong>Min CGPA:</strong> ${drive.minCgpa || 'N/A'}</span>
+              </div>
+              <div class="drive-details" style="margin-top: 3px;">
+                <span><strong>Drive Date:</strong> ${drive.driveDate ? new Date(drive.driveDate).toLocaleDateString() : 'N/A'}</span>
+              </div>
+              ${drive.description ? `<div style="margin-top: 8px; color: #666; font-size: 13px;"><strong>Description:</strong> ${drive.description}</div>` : ''}
+              ${drive.requirements ? `<div style="margin-top: 5px; color: #666; font-size: 13px;"><strong>Requirements:</strong> ${drive.requirements}</div>` : ''}
+            </div>
+            <button onclick="applyDrive(${drive.id})" ${hasApplied ? 'disabled' : ''}>
+              ${hasApplied ? 'Applied' : 'Apply'}
+            </button>
+          `;
+          drivesList.appendChild(div);
+        });
+
+      } catch (err) {
+        console.error("Error loading drives:", err);
+        drivesList.innerHTML = `<div class="error">Failed to load drives: ${err.message}</div>`;
+      }
+    }
+
+    // Apply to Drive
+    async function applyDrive(driveId) {
+      try {
+        console.log("Applying to drive:", driveId, "for student:", student.id);
+
+        const res = await fetch("http://localhost:8080/api/applications", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+          },
+          body: JSON.stringify({
+            studentId: student.id,
+            driveId: driveId,
+            status: "APPLIED"
+          })
+        });
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(`Application failed: ${errorText}`);
+        }
+
+        const result = await res.json();
+        console.log("Application successful:", result);
+        alert("Applied successfully!");
+
+        // Reload both applications and drives to update the UI
+        await loadApplications();
+        await loadDrives();
+
+      } catch (err) {
+        console.error("Application error:", err);
+        alert(`Failed to apply: ${err.message}`);
+      }
+    }
+
+    // Load Applications
+    async function loadApplications() {
+      const list = document.getElementById("applicationsList");
+
+      console.log("Student data:", student);
+
+      try {
+        console.log("Fetching applications for student:", student.id);
+        const res = await fetch(`http://localhost:8080/api/applications/student/${student.id}`);
+
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+
+        const studentApps = await res.json();
+        console.log("Student applications:", studentApps);
+
+        userApplications = studentApps || []; // Store for drive checking
+        list.innerHTML = "";
+
+        if (!studentApps || studentApps.length === 0) {
+          list.innerHTML = "<p>No applications submitted yet.</p>";
+          return;
+        }
+
+        // Display applications
+        for (const app of studentApps) {
+          try {
+            // Fetch drive details
+            const driveRes = await fetch(`http://localhost:8080/api/drives/${app.driveId}`);
+            let driveInfo = {
+              title: 'Unknown Drive',
+              jobRole: 'Unknown Role',
+              packageAmount: 'N/A',
+              location: 'N/A'
+            };
+
+            if (driveRes.ok) {
+              driveInfo = await driveRes.json();
+            }
+
+            const div = document.createElement("div");
+            div.className = "application";
+            div.innerHTML = `
+              <div class="application-info">
+                <h4>${driveInfo.title || 'Unknown Drive'} - ${driveInfo.jobRole || 'Unknown Role'}</h4>
+                <div class="application-details">
+                  <span><strong>Applied:</strong> ${app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'N/A'}</span>
+                  <span><strong>Drive ID:</strong> ${app.driveId}</span>
+                </div>
+                <div class="application-details" style="margin-top: 3px;">
+                  <span><strong>Package:</strong> ${driveInfo.packageAmount || 'N/A'} LPA</span>
+                  <span><strong>Location:</strong> ${driveInfo.location || 'N/A'}</span>
+                </div>
+              </div>
+              <span class="status ${app.status || 'APPLIED'}">${app.status || 'APPLIED'}</span>
+            `;
+            list.appendChild(div);
+
+          } catch (driveErr) {
+            console.error(`Error fetching drive details:`, driveErr);
+
+            // Still show the application even if drive details fail
+            const div = document.createElement("div");
+            div.className = "application";
+            div.innerHTML = `
+              <div class="application-info">
+                <h4>Drive ID: ${app.driveId}</h4>
+                <div class="application-details">
+                  <span><strong>Applied:</strong> ${app.appliedAt ? new Date(app.appliedAt).toLocaleDateString() : 'N/A'}</span>
+                  <span><strong>Status:</strong> ${app.status || 'APPLIED'}</span>
+                </div>
+              </div>
+              <span class="status ${app.status || 'APPLIED'}">${app.status || 'APPLIED'}</span>
+            `;
+            list.appendChild(div);
+          }
+        }
+
+      } catch (err) {
+        console.error("Error loading applications:", err);
+        list.innerHTML = `<div class="error">Failed to load applications: ${err.message}</div>`;
+        userApplications = []; // Set empty array so drives can still load
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('student');
+      window.location.href = "student_login.html";
+    }
+
+    // Initialize the dashboard
+    async function initDashboard() {
+      await loadApplications(); // Load applications first to check applied drives
+      await loadDrives();       // Then load drives with apply status
+    }
+
+    // Start loading data
+    initDashboard();
+</script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Company Login</title>
+    <style>
+        body {
+          font-family: "Segoe UI", Arial, sans-serif;
+          background: linear-gradient(135deg, #f0f4ff, #e6f0ff);
+          min-height: 100vh;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 20px;
+          position: relative;
+        }
+        .form-container {
+          background: #fff;
+          padding: 35px 30px;
+          border-radius: 12px;
+          box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+          width: 100%;
+          max-width: 420px;
+          text-align: center;
+          animation: fadeIn 0.5s ease;
+        }
+        h2 {
+          margin-bottom: 20px;
+          color: #1e3c72;
+          font-size: 1.8em;
+        }
+        input, button {
+          width: 100%;
+          margin-bottom: 15px;
+          padding: 12px;
+          border-radius: 8px;
+          font-size: 15px;
+          box-sizing: border-box;
+        }
+        input {
+          border: 1px solid #ccc;
+        }
+        input:focus {
+          border-color: #007bff;
+          outline: none;
+        }
+        button {
+          background: linear-gradient(135deg, #007bff, #0056b3);
+          color: white;
+          border: none;
+          cursor: pointer;
+          font-weight: 600;
+        }
+        button:hover {
+          background: linear-gradient(135deg, #0056b3, #004494);
+          box-shadow: 0 4px 10px rgba(0, 86, 179, 0.3);
+        }
+        .message {
+          margin-top: 12px;
+          font-size: 14px;
+          color: red;
+        }
+        /* Back link top-left */
+        .back-link {
+          position: absolute;
+          top: 20px;
+          left: 20px;
+        }
+        .back-link a {
+          color: #007bff;
+          text-decoration: none;
+          font-weight: 600;
+          font-size: 15px;
+        }
+        .back-link a:hover {
+          text-decoration: underline;
+        }
+        @keyframes fadeIn {
+          from { opacity: 0; transform: translateY(15px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+<!-- Back to home link -->
+<div class="back-link">
+    <a href="index.html">← Back to Home</a>
+</div>
+
+<div class="form-container">
+    <h2>Company Login</h2>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Password" required>
+    <button onclick="loginCompany()">Login</button>
+    <div class="message" id="message"></div>
+</div>
+
+<script>
+    async function loginCompany() {
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value.trim();
+        const messageDiv = document.getElementById('message');
+
+        if (!email || !password) {
+            messageDiv.innerText = "Both fields are required!";
+            return;
+        }
+
+        try {
+            const res = await fetch("http://localhost:8080/api/companies/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password })
+            });
+
+            if (!res.ok) {
+                const err = await res.json();
+                throw new Error(err.message || "Login failed");
+            }
+
+            // Store the logged-in company in localStorage
+            const result = await res.json();
+if (!result.success) throw new Error(result.message);
+
+localStorage.setItem("company", JSON.stringify(result.company));
+window.location.href = "company_dashboard.html";
+
+
+            // Redirect to dashboard
+            window.location.href = "company_dashboard.html";
+        } catch (err) {
+            messageDiv.innerText = err.message;
+        }
+    }
+</script>
+</body>
+</html>

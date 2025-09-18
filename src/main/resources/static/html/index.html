@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Portal</title>
+    <style>
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
+        }
+
+        body {
+          font-family: "Segoe UI", Roboto, Arial, sans-serif;
+          background: linear-gradient(135deg, #f0f4ff, #e6f0ff);
+          min-height: 100vh;
+          display: flex;
+          justify-content: center;
+          align-items: center;
+          padding: 40px 20px;
+        }
+
+        .container {
+          text-align: center;
+          max-width: 1200px;
+          margin: 0 auto;
+        }
+
+        h1 {
+          color: #1e3c72;
+          margin-bottom: 15px;
+          font-size: 3em;
+          font-weight: 700;
+        }
+
+        p {
+          color: #495057;
+          font-size: 1.2em;
+          margin-bottom: 50px;
+        }
+
+        .user-types {
+          display: flex;
+          justify-content: center;
+          gap: 30px;
+          flex-wrap: wrap;
+        }
+
+        .user-type {
+          background: white;
+          border-radius: 15px;
+          padding: 40px 25px;
+          width: 280px;
+          text-align: center;
+          box-shadow: 0 6px 15px rgba(0, 0, 0, 0.1);
+          transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .user-type:hover {
+          transform: translateY(-8px);
+          box-shadow: 0 12px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .icon {
+          font-size: 3em;
+          margin-bottom: 20px;
+        }
+
+        .student .icon { color: #007bff; }
+        .company .icon { color: #28a745; }
+        .admin .icon { color: #ff9800; }
+
+        h3 {
+          font-size: 1.6em;
+          margin-bottom: 20px;
+          color: #333;
+        }
+
+        .btn-group {
+          display: flex;
+          gap: 12px;
+          justify-content: center;
+          flex-wrap: wrap;
+        }
+
+        .btn {
+          padding: 10px 20px;
+          border: none;
+          border-radius: 8px;
+          cursor: pointer;
+          font-size: 15px;
+          font-weight: 600;
+          text-decoration: none;
+          transition: all 0.3s;
+          display: inline-block;
+          background: linear-gradient(135deg, #007bff, #0056b3);
+          color: white;
+          box-shadow: 0 4px 8px rgba(0, 123, 255, 0.3);
+        }
+
+        .btn:hover {
+          background: linear-gradient(135deg, #0056b3, #004494);
+          box-shadow: 0 6px 12px rgba(0, 86, 179, 0.4);
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Placement Portal</h1>
+    <p>Welcome to the College Placement Management System</p>
+
+    <div class="user-types">
+        <div class="user-type student">
+            <div class="icon">🎓</div>
+            <h3>Student</h3>
+            <div class="btn-group">
+                <a href="student_login.html" class="btn">Login</a>
+                <a href="student_register.html" class="btn">Register</a>
+            </div>
+        </div>
+
+        <div class="user-type company">
+            <div class="icon">🏢</div>
+            <h3>Company</h3>
+            <div class="btn-group">
+                <a href="company_login.html" class="btn">Login</a>
+                <a href="company_register.html" class="btn">Register</a>
+            </div>
+        </div>
+
+        <div class="user-type admin">
+            <div class="icon">👤</div>
+            <h3>Admin</h3>
+            <div class="btn-group">
+                <a href="admin_login.html" class="btn">Login</a>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

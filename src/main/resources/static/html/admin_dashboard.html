@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <style>
+        body { font-family:"Segoe UI",Arial,sans-serif; background:#f5f9ff; margin:0; padding:0;}
+        header { background:linear-gradient(135deg,#007bff,#0056b3); color:white; padding:15px 20px; display:flex; justify-content:space-between; align-items:center;}
+        header h1 { margin:0; font-size:22px;}
+        header button { background:#fff; color:#0056b3; border:none; padding:8px 16px; border-radius:6px; font-weight:600; cursor:pointer; font-size:14px;}
+        header button:hover { background:#f1f1f1;}
+        .container { padding:20px; max-width:1400px; margin:0 auto;}
+        .metrics-grid { display:flex; gap:20px; flex-wrap:wrap; margin-bottom:30px; justify-content:space-between;}
+        .metric-card { background:#007bff; color:white; padding:20px; border-radius:12px; text-align:center; flex:1; min-width:150px;}
+        .metric-value { font-size:1.5rem; font-weight:bold; margin:0;}
+        .metric-label { font-size:0.9rem; margin-top:5px;}
+        .card { background:#fff; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,0.08); padding:20px; margin-bottom:20px;}
+        .card h2 { margin-top:0; color:#1e3c72;}
+        .data-table { width:100%; border-collapse:collapse; margin-top:15px; font-size:14px;}
+        .data-table th { background:linear-gradient(135deg,#f8f9fa,#e9ecef); color:#1e3c72; padding:12px 8px; text-align:left; font-weight:600; border-bottom:2px solid #dee2e6;}
+        .data-table td { padding:10px 8px; border-bottom:1px solid #dee2e6;}
+        .data-table tbody tr:hover { background:#f8f9fa;}
+        .status-placed { background:#28a745; color:white; padding:4px 8px; border-radius:4px; font-size:12px;}
+        .status-not-placed { background:#6c757d; color:white; padding:4px 8px; border-radius:4px; font-size:12px;}
+        .error-message { color:#dc3545; background:#f8d7da; padding:10px; border-radius:6px; margin:10px 0;}
+    </style>
+</head>
+<body>
+<header>
+    <h1>Admin Dashboard</h1>
+    <div>
+        <button onclick="logout()">Logout</button>
+    </div>
+</header>
+
+<div class="container">
+    <div id="errorMessage" class="error-message" style="display:none;"></div>
+
+    <!-- Key Metrics -->
+    <div class="metrics-grid">
+        <div class="metric-card"><div class="metric-value" id="totalStudents">0</div><div class="metric-label">Total Students</div></div>
+        <div class="metric-card"><div class="metric-value" id="totalCompanies">0</div><div class="metric-label">Total Companies</div></div>
+        <div class="metric-card"><div class="metric-value" id="activeDrives">0</div><div class="metric-label">Active Drives</div></div>
+        <div class="metric-card"><div class="metric-value" id="placementRate">0%</div><div class="metric-label">Placement Rate</div></div>
+        <div class="metric-card"><div class="metric-value" id="avgPackage">₹0L</div><div class="metric-label">Average Package</div></div>
+        <div class="metric-card"><div class="metric-value" id="totalApplications">0</div><div class="metric-label">Total Applications</div></div>
+    </div>
+
+    <!-- Student Details -->
+    <div class="card">
+        <h2>Student Details</h2>
+        <table class="data-table" id="studentDetailsTable">
+            <thead>
+            <tr>
+                <th>Name</th>
+                <th>USN</th>
+                <th>Branch</th>
+                <th>CGPA</th>
+                <th>Status</th>
+                <th>Company</th>
+                <th>Package</th>
+            </tr>
+            </thead>
+            <tbody><tr><td colspan="7">Loading...</td></tr></tbody>
+        </table>
+    </div>
+
+    <!-- Department Analytics -->
+    <div class="card">
+        <h2>Department-wise Statistics</h2>
+        <table class="data-table" id="deptStatsTable">
+            <thead>
+            <tr>
+                <th>Department</th>
+                <th>Total Students</th>
+                <th>Average CGPA</th>
+                <th>Placement Rate</th>
+            </tr>
+            </thead>
+            <tbody><tr><td colspan="4">Loading...</td></tr></tbody>
+        </table>
+    </div>
+
+    <!-- Company & Drive Analytics -->
+    <div class="card">
+        <h2>Company & Drive Analytics</h2>
+        <table class="data-table" id="companyStatsTable">
+            <thead>
+            <tr>
+                <th>Company</th>
+                <th>Active Drives</th>
+                <th>Total Applications</th>
+                <th>Selection Rate</th>
+                <th>Avg Package</th>
+            </tr>
+            </thead>
+            <tbody><tr><td colspan="5">Loading...</td></tr></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const admin = JSON.parse(localStorage.getItem('admin'));
+    if(!admin) window.location.href="admin_login.html";
+
+    const API_BASE = "http://localhost:8080/api";
+    let analyticsData = {};
+
+    async function initDashboard() {
+        try {
+            showError(''); // Clear any previous errors
+            await loadAnalyticsData();
+        } catch(e){
+            console.error('Dashboard initialization error:', e);
+            showError('Failed to initialize dashboard. Please check your connection.');
+        }
+    }
+
+    function showError(message) {
+        const errorDiv = document.getElementById('errorMessage');
+        if (message) {
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+        } else {
+            errorDiv.style.display = 'none';
+        }
+    }
+
+    async function loadAnalyticsData() {
+        try {
+            console.log('Loading analytics data...');
+
+            // Load all data from APIs with proper error handling
+            const [studentsResponse, companiesResponse, drivesResponse, applicationsResponse] = await Promise.all([
+                fetch(`${API_BASE}/students`).catch(e => { throw new Error('Failed to fetch students'); }),
+                fetch(`${API_BASE}/companies`).catch(e => { throw new Error('Failed to fetch companies'); }),
+                fetch(`${API_BASE}/drives`).catch(e => { throw new Error('Failed to fetch drives'); }),
+                fetch(`${API_BASE}/applications`).catch(e => { throw new Error('Failed to fetch applications'); })
+            ]);
+
+            // Check if all responses are ok
+            if (!studentsResponse.ok) throw new Error(`Students API error: ${studentsResponse.status}`);
+            if (!companiesResponse.ok) throw new Error(`Companies API error: ${companiesResponse.status}`);
+            if (!drivesResponse.ok) throw new Error(`Drives API error: ${drivesResponse.status}`);
+            if (!applicationsResponse.ok) throw new Error(`Applications API error: ${applicationsResponse.status}`);
+
+            const students = await studentsResponse.json();
+            const companies = await companiesResponse.json();
+            const drives = await drivesResponse.json();
+            const applications = await applicationsResponse.json();
+
+            console.log('Loaded data:', {
+                students: students?.length || 0,
+                companies: companies?.length || 0,
+                drives: drives?.length || 0,
+                applications: applications?.length || 0
+            });
+
+            analyticsData = { students, companies, drives, applications };
+
+            updateKeyMetrics();
+            updateStudentDetails();
+            updateDepartmentStats();
+            updateCompanyStats();
+        } catch(e){
+            console.error('Error loading analytics data:', e);
+            showError(`Error loading data: ${e.message}`);
+        }
+    }
+
+    function updateKeyMetrics() {
+        const { students, companies, drives, applications } = analyticsData;
+
+        if (!students || !companies || !drives || !applications) {
+            console.warn('Missing data for metrics update');
+            return;
+        }
+
+        document.getElementById('totalStudents').textContent = students.length;
+        document.getElementById('totalCompanies').textContent = companies.length;
+
+        // Count active drives
+        const activeDrivesCount = drives.filter(d => d.isActive === true).length;
+        document.getElementById('activeDrives').textContent = activeDrivesCount;
+
+        // Calculate placement rate: (students who are placed) / (total students)
+        const placedStudents = students.filter(s => s.isPlaced === true).length;
+        const placementRate = students.length > 0 ? Math.round((placedStudents / students.length) * 100) : 0;
+        document.getElementById('placementRate').textContent = `${placementRate}%`;
+
+        // Calculate average package: average of all company offers (from drives)
+        let totalPackage = 0;
+        let packageCount = 0;
+
+        drives.forEach(drive => {
+            if (drive.packageAmount && drive.packageAmount > 0) {
+                totalPackage += drive.packageAmount;
+                packageCount++;
+            }
+        });
+
+        const avgPackage = packageCount > 0 ? Math.round(totalPackage / packageCount) : 0;
+        document.getElementById('avgPackage').textContent = `₹${avgPackage}L`;
+
+        document.getElementById('totalApplications').textContent = applications.length;
+    }
+
+    function updateStudentDetails() {
+        const { students, applications, drives, companies } = analyticsData;
+
+        if (!students) return;
+
+        const tbody = document.querySelector('#studentDetailsTable tbody');
+        tbody.innerHTML = '';
+
+        students.forEach(student => {
+            // Check if student is placed based on isPlaced field
+            let placedStatus = 'Not Placed';
+            let companyName = '-';
+            let packageAmount = '-';
+
+            if (student.isPlaced === true) {
+                placedStatus = 'Placed';
+
+                // Find the student's SELECTED application to get placement details
+                const selectedApplication = applications?.find(app =>
+                    app.studentId === student.id && app.status === 'SELECTED'
+                );
+
+                if (selectedApplication) {
+                    // Get drive details
+                    const drive = drives?.find(d => d.id === selectedApplication.driveId);
+                    if (drive) {
+                        // Get company name
+                        const company = companies?.find(c => c.id === drive.companyId);
+                        companyName = company?.name || 'Unknown Company';
+                        packageAmount = drive.packageAmount ? `₹${drive.packageAmount}L` : '-';
+                    }
+                } else {
+                    // Fallback: student marked as placed but no selected application found
+                    companyName = 'Placement Updated';
+                    packageAmount = 'Contact Admin';
+                }
+            }
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${student.name || 'N/A'}</td>
+                <td>${student.usn || student.rollNumber || 'N/A'}</td>
+                <td>${student.department || student.branch || 'N/A'}</td>
+                <td>${student.cgpa ? student.cgpa.toFixed(2) : 'N/A'}</td>
+                <td><span class="${placedStatus === 'Placed' ? 'status-placed' : 'status-not-placed'}">${placedStatus}</span></td>
+                <td>${companyName}</td>
+                <td>${packageAmount}</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function updateDepartmentStats(){
+        const { students, applications, drives } = analyticsData;
+
+        if (!students) return;
+
+        const deptStats = {};
+
+        // Initialize department stats
+        students.forEach(s => {
+            const dept = s.department || s.branch || 'Unknown';
+            if (!deptStats[dept]) {
+                deptStats[dept] = {
+                    total: 0,
+                    cgpaSum: 0,
+                    placed: 0
+                };
+            }
+            deptStats[dept].total++;
+            deptStats[dept].cgpaSum += (s.cgpa || 0);
+
+            // Count placed students based on isPlaced field
+            if (s.isPlaced === true) {
+                deptStats[dept].placed++;
+            }
+        });
+
+        const tbody = document.querySelector('#deptStatsTable tbody');
+        tbody.innerHTML = '';
+
+        Object.entries(deptStats).forEach(([dept, stats]) => {
+            const avgCgpa = stats.total > 0 ? (stats.cgpaSum / stats.total).toFixed(2) : '0.00';
+            // Placement rate: (students from dept who are placed) / (total students in dept)
+            const placementRate = stats.total > 0 ? ((stats.placed / stats.total) * 100).toFixed(1) : '0.0';
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${dept}</td>
+                <td>${stats.total}</td>
+                <td>${avgCgpa}</td>
+                <td>${placementRate}%</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function updateCompanyStats(){
+        const { companies, drives, applications } = analyticsData;
+
+        if (!companies || !drives || !applications) return;
+
+        const companyStats = {};
+
+        // Initialize company stats
+        companies.forEach(company => {
+            companyStats[company.name] = {
+                activeDrives: 0,
+                totalApplications: 0,
+                selectedApplications: 0,
+                totalPackageValue: 0,
+                driveCount: 0
+            };
+        });
+
+        // Process drives
+        drives.forEach(drive => {
+            const company = companies.find(c => c.id === drive.companyId);
+            if (company && companyStats[company.name]) {
+                if (drive.isActive) {
+                    companyStats[company.name].activeDrives++;
+                }
+                companyStats[company.name].totalPackageValue += (drive.packageAmount || 0);
+                companyStats[company.name].driveCount++;
+            }
+        });
+
+        // Process applications - count applications for each company
+        applications.forEach(app => {
+            const drive = drives.find(d => d.id === app.driveId);
+            if (drive) {
+                const company = companies.find(c => c.id === drive.companyId);
+                if (company && companyStats[company.name]) {
+                    companyStats[company.name].totalApplications++;
+                    if (app.status === 'SELECTED') {
+                        companyStats[company.name].selectedApplications++;
+                    }
+                }
+            }
+        });
+
+        const tbody = document.querySelector('#companyStatsTable tbody');
+        tbody.innerHTML = '';
+
+        Object.entries(companyStats).forEach(([companyName, stats]) => {
+            // Selection rate: (applications selected for this company) / (total applications for this company)
+            const selectionRate = stats.totalApplications > 0 ?
+                ((stats.selectedApplications / stats.totalApplications) * 100).toFixed(1) : '0.0';
+
+            const avgPackage = stats.driveCount > 0 ?
+                (stats.totalPackageValue / stats.driveCount).toFixed(1) : '0.0';
+
+            const row = document.createElement('tr');
+            row.innerHTML = `
+                <td>${companyName}</td>
+                <td>${stats.activeDrives}</td>
+                <td>${stats.totalApplications}</td>
+                <td>${selectionRate}%</td>
+                <td>₹${avgPackage}L</td>
+            `;
+            tbody.appendChild(row);
+        });
+    }
+
+    function refreshData() {
+        initDashboard();
+    }
+
+    function logout() {
+        localStorage.removeItem('admin');
+        window.location.href = "admin_login.html";
+    }
+
+    // Initialize dashboard when page loads
+    initDashboard();
+</script>
+</body>
+</html>
